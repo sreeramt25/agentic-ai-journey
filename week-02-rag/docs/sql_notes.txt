@@ -1,0 +1,13 @@
+SQL Basics
+
+SELECT is used to retrieve data from a table. You can choose specific columns or use * to get all columns.
+
+WHERE filters rows based on a condition. It is applied before any grouping happens.
+
+GROUP BY groups rows that have the same values, so you can use aggregate functions like COUNT, SUM, and AVG on each group.
+
+HAVING filters groups after GROUP BY. Use HAVING when the condition involves an aggregate, such as COUNT(*) > 5.
+
+ORDER BY sorts the result. Use ASC for ascending and DESC for descending order.
+
+JOIN combines rows from two tables using a related column. INNER JOIN returns only matching rows, while LEFT JOIN returns all rows from the left table.
