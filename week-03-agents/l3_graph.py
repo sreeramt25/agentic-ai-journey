@@ -18,10 +18,10 @@ def write_report(state: JobState):
 
 builder = StateGraph(JobState)
 builder.add_node("search",search)
-builder.add_node("report",write_report)
+builder.add_node("write_report",write_report)
 builder.add_edge(START, "search")
-builder.add_edge("search","report")
-builder.add_edge("report",END)
+builder.add_edge("search","write_report")
+builder.add_edge("write_report",END)
 graph = builder.compile()
 
 result = graph.invoke({"message": "Pay a fee to get the job", "evidence": [], "report": ""})
