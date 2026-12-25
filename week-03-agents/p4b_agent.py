@@ -7,7 +7,7 @@ from langgraph.prebuilt import ToolNode
 
 
 load_dotenv()
-model = ChatOpenAI(model="gpt-5.6-luna", reasoning_effort='none')
+
 
 @tool
 def get_email_domain(email:str) -> str:
@@ -17,7 +17,7 @@ def get_email_domain(email:str) -> str:
 
 @tool
 def is_free_email(domain: str) -> bool:
-    """ Check where the email domain is free to use"""
+    """Check if a domain is a free email service. Returns True or False."""  
     return domain in ["gmail.com", "yahoo.com", "outlook.com"]
 
 

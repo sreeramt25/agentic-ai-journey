@@ -7,7 +7,7 @@ model = ChatOpenAI(model="gpt-5.6-luna")
 
 class JobPost(BaseModel):
     company : str | None = None
-    salary : int | None = Field(default= None, description= "salary per month foe this job")
+    salary : int | None = Field(default= None, description= "Salary per month for this job. None if not mentioned." )
     is_remote : bool | None = None
     fee_asked :int | None = Field(default= None, description= "Fee asked  for joining the company")
 

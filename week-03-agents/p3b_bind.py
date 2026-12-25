@@ -12,7 +12,6 @@ def get_email_domain(email:str) -> str:
     return email.split('@')[1]
 
 
-
 model_with_tools = model.bind_tools([get_email_domain])
 msg1 = model_with_tools.invoke("Which domain is hr.infosys@gmail.com from?")
 
