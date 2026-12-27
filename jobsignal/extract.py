@@ -9,6 +9,12 @@ model = ChatOpenAI(model="gpt-5.6-luna")
 
 
 class JobDetails(BaseModel):
+    message_type: Literal["job_message", "follow_up", "other"] = Field(
+        description="job_message: a new job message to investigate. "
+                    "follow_up: a question about a previous investigation. "
+                    "other: unrelated messages."
+    )
+
     company : str | None = Field(default= None, description= "Company named in the message. None if not mentioned.")
     contact_email : str | None = Field(default= None, description= "email mentioned in the message. None if not mentioned")
     payment_requested : bool | None = Field(default= None, description= "Any Payment requested for Joining the Company. None if not mentioned")
@@ -23,5 +29,11 @@ class JobDetails(BaseModel):
 details_reader = model.with_structured_output(JobDetails)
 
 if __name__ == "__main__":
-    result = details_reader.invoke("Dear candidate, you are selected at Infosys. Pay Rs 1500 as registration fee. Contact hr.infosys@gmail.com")
-    print(result)
+    messages = [
+    "Dear candidate, you are selected at Infosys. Pay Rs 1500 as registration fee. Contact hr.infosys@gmail.com",
+    "Which warning sign is the most serious?",
+    "Hello, how are you?",
+]
+    for msg in messages:
+        result = details_reader.invoke(msg)
+        print(result)

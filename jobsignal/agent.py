@@ -1,11 +1,14 @@
 from tools import search_similar_posts, check_email, scam_type_stats
 from dotenv import load_dotenv
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, MessagesState, START, END
 from langgraph.prebuilt import ToolNode
 from extract import JobDetails, details_reader
+from langgraph.checkpoint.memory import InMemorySaver
+from typing import Literal
+from pydantic import Field
 
 
 load_dotenv()
@@ -14,6 +17,7 @@ model = ChatOpenAI(model="gpt-5.6-luna", reasoning_effort="none")
 tools = [search_similar_posts,scam_type_stats,check_email]
 model_with_tools = model.bind_tools(tools)
 
+memory =InMemorySaver()
 
 RULES = """
 You are JobSignal, a job scam investigation assistant.
@@ -37,7 +41,9 @@ Follow these investigation steps:
    tools or generate scam warning signs for unrelated messages.
 """
 class CheckState(MessagesState):
-    details : JobDetails
+    message_type: str
+    details: dict
+    
 
 
 def call_model(state : MessagesState):
@@ -54,35 +60,52 @@ def router(state : MessagesState):
     return END
 
 def extract_details(state: CheckState):
-    text = state["messages"][0].content
+    text = state["messages"][-1].content
     details = details_reader.invoke(text)
-    return {"details" : details}
+    if details.message_type == 'job_message':
+        return {"message_type" : details.message_type, "details" : details.model_dump()}
+    return {"message_type" : details.message_type}
+
+def other_reply(state: CheckState):
+    msg = AIMessage(
+        "Hi! I'm JobSignal. Please paste a job offer or recruitment message so I can check it for potential warning signs."
+    )
+    return {"messages": [msg]}
+
+def pick_road(state: CheckState):
+    if state["message_type"] ==  "other":
+        return "other_reply"
+    return "call_model"
+
 
 builder = StateGraph(CheckState)
 builder.add_node("call_model", call_model)
 builder.add_node("extract_details", extract_details)
+builder.add_node("other_reply",other_reply)
 builder.add_node("tools", ToolNode(tools))
 
 builder.add_edge(START, "extract_details")
-builder.add_edge("extract_details","call_model")
-
+builder.add_conditional_edges("extract_details", pick_road,["other_reply", "call_model"])
 builder.add_conditional_edges("call_model", router, ["tools", END])
 builder.add_edge("tools","call_model")
-
-agent = builder.compile()
+builder.add_edge("other_reply", END)
+agent = builder.compile(checkpointer= memory)
 
 def tools_used(messages):
     names = []
     for m in messages:
-        if type(m).__name__ == "AIMessage":
+        if type(m).__name__ == "HumanMessage":
+            names=[]
+        elif type(m).__name__ == "AIMessage":
             for call in m.tool_calls:
                 names.append(call["name"])
     return names
 
-def check_message(text : str):
+def check_message(text : str, thread_id : str):
     try:
-        result = agent.invoke({"messages" : [HumanMessage("Check this job message and tell me the warning signs :" + text)]}, config={"recursion_limit": 12})
-        details = result["details"]
+        result = agent.invoke({"messages" : [HumanMessage(text)]},
+                    config={"recursion_limit": 12,"configurable": {"thread_id":thread_id}})
+        details = result.get("details")
         tools_list = tools_used(result["messages"])
         answer = result["messages"][-1].content
         return {"details" : details, "tools" : tools_list, "answer" : answer}
@@ -92,8 +115,3 @@ def check_message(text : str):
 
 
 
-if __name__ == "__main__":
-    result = check_message("Check this job message and tell me the warning signs: Dear candidate,you are selected at Infosys. Pay Rs 1500 as registration fee. Contact hr.infosys@gmail.com")
-    print("DETAILS:", result["details"])
-    print("TOOLS  :", result["tools"])
-    print("ANSWER :", result["answer"])
