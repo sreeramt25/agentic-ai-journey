@@ -1,14 +1,13 @@
 from tools import search_similar_posts, check_email, scam_type_stats
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
-from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, MessagesState, START, END
 from langgraph.prebuilt import ToolNode
-from extract import JobDetails, details_reader
-from langgraph.checkpoint.memory import InMemorySaver
-from typing import Literal
-from pydantic import Field
+from extract import details_reader
+from langgraph.checkpoint.sqlite import SqliteSaver
+import sqlite3
+from pathlib import Path
 
 
 load_dotenv()
@@ -17,7 +16,8 @@ model = ChatOpenAI(model="gpt-5.6-luna", reasoning_effort="none")
 tools = [search_similar_posts,scam_type_stats,check_email]
 model_with_tools = model.bind_tools(tools)
 
-memory =InMemorySaver()
+db_path = Path(__file__).parent / "memory.db"
+
 
 RULES = """
 You are JobSignal, a job scam investigation assistant.
@@ -78,7 +78,10 @@ def pick_road(state: CheckState):
     return "call_model"
 
 
+conn = sqlite3.connect(db_path, check_same_thread=False)
 builder = StateGraph(CheckState)
+
+
 builder.add_node("call_model", call_model)
 builder.add_node("extract_details", extract_details)
 builder.add_node("other_reply",other_reply)
@@ -89,7 +92,8 @@ builder.add_conditional_edges("extract_details", pick_road,["other_reply", "call
 builder.add_conditional_edges("call_model", router, ["tools", END])
 builder.add_edge("tools","call_model")
 builder.add_edge("other_reply", END)
-agent = builder.compile(checkpointer= memory)
+agent = builder.compile(checkpointer=SqliteSaver(conn)) 
+
 
 def tools_used(messages):
     names = []
