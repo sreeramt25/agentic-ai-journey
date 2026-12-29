@@ -112,10 +112,10 @@ def check_message(text : str, thread_id : str):
         details = result.get("details")
         tools_list = tools_used(result["messages"])
         answer = result["messages"][-1].content
-        return {"details" : details, "tools" : tools_list, "answer" : answer}
+        return {"details" : details, "tools" : tools_list, "answer" : answer, "error": False}
     except Exception as e:
         print(f"[error] {type(e).__name__}: {e}")
-        return {"details" : None, "tools" : [], "answer" : "Unable to complete the job investigation. Please try again later."}
+        return {"details" : None, "tools" : [], "answer" : "Unable to complete the job investigation. Please try again later.","error": True}
 
 
 

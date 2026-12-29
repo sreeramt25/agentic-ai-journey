@@ -6,3 +6,5 @@ week-02-rag/lc_chroma_db/
 jobsignal/data/
 jobsignal/chroma_db/
 jobsignal/memory.db*
+jobsignal/quarantine/
+jobsignal/inbox/
